@@ -1,0 +1,86 @@
+services:
+  - type: web
+    name: ak-social-staging-web
+    runtime: node
+    rootDir: .
+    buildCommand: >-
+      set -e; rm -rf .render-src; mkdir -p .render-src;
+      curl -fsSL https://github.com/ahmed0169537-lang/ak-social/raw/main/ak-social-staging-source.tar.xz -o /tmp/ak-social-source.tar.xz;
+      tar -xJf /tmp/ak-social-source.tar.xz -C .render-src --strip-components=1;
+      cd .render-src/frontend; npm ci --no-audit --no-fund; npm run build
+    startCommand: cd .render-src/frontend && npm start
+    healthCheckPath: /login
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_WS_URL
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+
+  - type: web
+    name: ak-social-staging-api
+    runtime: node
+    rootDir: .
+    buildCommand: >-
+      set -e; rm -rf .render-src; mkdir -p .render-src;
+      curl -fsSL https://github.com/ahmed0169537-lang/ak-social/raw/main/ak-social-staging-source.tar.xz -o /tmp/ak-social-source.tar.xz;
+      tar -xJf /tmp/ak-social-source.tar.xz -C .render-src --strip-components=1;
+      cd .render-src/backend; npm ci --no-audit --no-fund; npm run build
+    startCommand: cd .render-src/backend && npm run start:prod
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ENABLE_SWAGGER
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ak-social-staging-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_VERIFICATION_SECRET
+        generateValue: true
+      - key: JWT_RESET_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: us-east-1
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_PUBLIC_BASE_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+databases:
+  - name: ak-social-staging-db
+    plan: free
